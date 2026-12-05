@@ -1,6 +1,6 @@
 // Keeps the app working with no internet: serves its own files from the phone,
 // refreshing them in the background whenever there is a connection.
-const CACHE = 'matric-log-v1';
+const CACHE = 'matric-log-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
