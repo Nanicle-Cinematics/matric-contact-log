@@ -1,8 +1,8 @@
 // Keeps the app working with no internet. All files are saved together as one version and
 // served from the phone. To release a change, raise the number in CACHE: phones download
 // the new set in the background and show it the next time the app is opened.
-const CACHE = 'photo-order-book-v4';
-const FILES = ['./', 'index.html', 'app.css', 'core.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'photo-order-book-v5';
+const FILES = ['./', 'index.html', 'app.css', 'core.js', 'app.js', 'manifest.webmanifest', 'logo.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)

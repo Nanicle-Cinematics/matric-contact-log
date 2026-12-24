@@ -1,6 +1,8 @@
 'use strict';
 {
 const C = Core, KEY = 'photo-order-book-v2', OLD = 'matric-log-v1', OLD_PREFS = 'matric-log-prefs', UI = 'photo-order-book-ui';
+// Used wherever no business name has been typed in Settings.
+const BRAND = 'Nanicle Cinematics', LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="logo" aria-hidden="true"><path fill="#3d1f5e" d="M41.66 6.8 66 52V9.01A44 44 0 0 1 58.34 93.2L34 48V90.99A44 44 0 0 1 41.66 6.8Z"/><circle cx="58.5" cy="17" r="6" fill="#e8b210"/></svg>';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATUS = { ordered: 'To print', ready: 'Ready', collected: 'Handed over' }, METHOD = { cash: 'Cash', momo: 'MoMo', other: 'Not recorded' };
@@ -54,7 +56,7 @@ const readPrices = root => $$('.price', root).map(r => ({ name: C.text($('[data-
 function renderSetup() {
   const first = !S.events.length, prev = S.events[S.events.length - 1];
   $('#main').innerHTML = `<form class="setup f" id="setup" novalidate>
-    <div><h1>${first ? 'Set up your event' : 'New event'}</h1><p class="hint">Each event has its own orders, ticket numbers and prices.</p></div>
+    ${first ? `<div class="hello">${LOGO}<b>${BRAND}</b></div>` : ''}<div><h1>${first ? 'Set up your event' : 'New event'}</h1><p class="hint">Each event has its own orders, ticket numbers and prices.</p></div>
     <div><label for="en">Event name</label><input id="en" placeholder="e.g. KTU Matriculation"></div>
     <div><label for="ed">Date</label><input id="ed" type="date" value="${C.day(Date.now())}"></div>
     <div><span class="lab">Sizes and prices</span><div id="prices">${(prev && prev.prices.length ? prev.prices : [{}, {}]).map(priceRow).join('')}</div>
@@ -165,7 +167,7 @@ function renderList() {
     return `${head}<button type="button" class="row" data-open="${esc(o.id)}"><span class="no">${C.ticket(o.ticket).slice(1)}</span><span class="n">${esc(o.name)}</span><span class="i">${esc(C.itemText(o) || 'No prints')}${o.group ? ` · ${esc(o.group)}` : ''}</span><span class="m">${moneyCell(o)}</span><span class="st ${o.status}">${STATUS[o.status]}</span></button>`; }).join('')
     || `<div class="empty"><b>${all ? 'No orders match' : 'No orders yet'}</b><p>${all ? 'Try another search or filter.' : 'Save your first order and it will appear here.'}</p>${all ? '' : '<button type="button" class="primary" data-view="new">New order</button>'}</div>`;
 }
-const waLink = (o, kind, label) => { const n = C.waNumber(o.phone), e = S.events.find(x => x.id === o.eventId); return n.length >= 10 ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(C.fill(S.templates[kind], o, e, S.business))}">${label}</a>` : ''; };
+const waLink = (o, kind, label) => { const n = C.waNumber(o.phone), e = S.events.find(x => x.id === o.eventId); return n.length >= 10 ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(C.fill(S.templates[kind], o, e, { ...S.business, name: S.business.name || BRAND }))}">${label}</a>` : ''; };
 
 function openOrder(id) { openId = id; paying = false; renderSheet(); if (!$('#dlg').open) $('#dlg').showModal(); $('#dlg').scrollTop = 0; }
 function renderSheet() {
@@ -208,7 +210,7 @@ function renderSummary() {
 }
 function printSheet() {
   const s = C.summary(orders()), list = orders().sort((a, b) => (a.group || '~').localeCompare(b.group || '~') || a.ticket - b.ticket);
-  $('#print').innerHTML = `<h1>${esc(event().name)}, ${niceDate(event().date)}</h1><p>${esc(S.business.name)}</p>
+  $('#print').innerHTML = `<header>${LOGO}<div><h1>${esc(event().name)}</h1><p>${esc(S.business.name || BRAND)}, ${niceDate(event().date)}</p></div></header>
   <table><thead><tr><th>Size</th><th class="r">Ordered</th><th class="r">Still to print</th></tr></thead><tbody>${Object.entries(s.sizes).map(([n, x]) => `<tr><td>${esc(n)}</td><td class="r">${x.all}</td><td class="r">${x.todo}</td></tr>`).join('')}</tbody></table>
   <table><thead><tr><th>Ticket</th><th>Name</th><th>Group</th><th>Order</th><th>Photos</th><th>Status</th><th class="r">Balance</th></tr></thead><tbody>${list.map(o => `<tr><td>${C.ticket(o.ticket)}</td><td>${esc(o.name)}</td><td>${esc(o.group)}</td><td>${esc(C.itemText(o))}</td><td>${esc(o.shot)}</td><td>${STATUS[o.status]}</td><td class="r">${C.money(C.owed(o))}</td></tr>`).join('')}</tbody></table>`;
   print();
@@ -226,7 +228,7 @@ function renderSettings() {
     <div><span class="lab">Sizes and prices</span><div id="prices">${(e.prices.length ? e.prices : [{}]).map(priceRow).join('')}</div><button type="button" class="link" data-act="add-price">Add another size</button></div>
     <div class="acts"><button class="primary">Save event</button></div></form></section>
   <section class="set"><div><h2>Your business</h2><small>Used in customer messages.</small></div>
-    <form id="bizform" class="f" novalidate><div class="two"><div><label for="bn">Business name</label><input id="bn" value="${esc(S.business.name)}"></div><div><label for="bm">MoMo number and name</label><input id="bm" value="${esc(S.business.momo)}"></div></div>
+    <form id="bizform" class="f" novalidate><div class="two"><div><label for="bn">Business name</label><input id="bn" placeholder="${BRAND}" value="${esc(S.business.name)}"></div><div><label for="bm">MoMo number and name</label><input id="bm" value="${esc(S.business.momo)}"></div></div>
     <details><summary>WhatsApp messages</summary><div class="f">${[['receipt', 'Receipt message'], ['reminder', 'Balance reminder'], ['ready', 'Photos ready message']].map(([k, l]) => `<div><label for="t-${k}">${l}</label><textarea id="t-${k}" rows="4">${esc(S.templates[k])}</textarea></div>`).join('')}
     <p class="hint">Words in curly brackets are filled in for each customer: {name}, {event}, {ticket}, {items}, {total}, {paid}, {balance}, {momo}, {business}.</p>
     <button type="button" class="link" data-act="reset-messages">Use standard messages</button></div></details>
