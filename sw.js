@@ -1,13 +1,26 @@
 // Keeps the app working with no internet. All files are saved together as one version and
-// served from the phone. To release a change, raise the number in CACHE: phones download
-// the new set in the background and show it the next time the app is opened.
-const CACHE = 'photo-order-book-v5';
+// served from the phone. To release a change, raise VERSION here and the ?v= numbers in
+// index.html: phones download the new set in the background and show it on the next open.
+const VERSION = '6';
+const CACHE = 'photo-order-book-v' + VERSION;
 const FILES = ['./', 'index.html', 'app.css', 'core.js', 'app.js', 'manifest.webmanifest', 'logo.svg', 'icon-192.png', 'icon-512.png'];
 
+// Right after a release a server can still hand out an old copy of a file. Asking by version
+// number avoids that, and a page from another version stops the update until it is retried.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const got = await Promise.all(FILES.map(async f => {
+      const res = await fetch(`${f}?v=${VERSION}`, { cache: 'reload' });
+      if (!res.ok) throw new Error(`${f}: ${res.status}`);
+      return [f, res];
+    }));
+    for (const [f, res] of got) {
+      if ((f === './' || f === 'index.html') && !(await res.clone().text()).includes(`app.js?v=${VERSION}"`)) throw new Error('Page is from another version');
+    }
+    const cache = await caches.open(CACHE);
+    await Promise.all(got.map(([f, res]) => cache.put(f, res)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {
